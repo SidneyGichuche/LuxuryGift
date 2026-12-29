@@ -1,0 +1,6 @@
+{
+  "name": "Luxury Gifting and Deco",
+  "description": "Interactive 3D WebGL showroom for Luxury Gifting and Deco — custom satin ribbon flower bouquets, luxury bedroom balloon setups, and curated celebration decor packages. Book via WhatsApp 0113 669 558.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

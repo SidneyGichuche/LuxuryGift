@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  --velvet: #140b10;
+  --velvet-soft: #1f1118;
+  --burgundy: #85213c;
+  --burgundy-deep: #5b1328;
+  --champagne: #e8c99b;
+  --champagne-bg: #f4eae0;
+  --blush: #e6b8b6;
+  --navy: #14263c;
+  --porcelain: #fcf7f2;
+  --ink: #221218;
+  --ink-muted: #5c454d;
+  --hairline-dark: rgba(252, 247, 242, 0.14);
+  --hairline-light: rgba(34, 18, 24, 0.13);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--velvet);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background-color: var(--velvet);
+  color: var(--porcelain);
+  font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-display {
+  font-family: "Bodoni Moda", Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes bagPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.bag-pop {
+  animation: bagPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes gentleDrift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.scroll-cue {
+  animation: gentleDrift 2.4s ease-in-out infinite;
+}
+
+@keyframes heroFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.hero-bouquet-float {
+  animation: heroFloat 5.6s ease-in-out infinite;
+}
+
+@keyframes petalFall {
+  0% {
+    transform: translate3d(0, -12%, 0) rotate(0deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.72;
+  }
+  84% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 38px), 108vh, 0) rotate(var(--spin, 260deg));
+    opacity: 0;
+  }
+}
+
+.hero-petal {
+  animation: petalFall var(--dur, 12s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes slideCopyIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.slide-copy-in {
+  animation: slideCopyIn 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bag-pop,
+  .scroll-cue,
+  .hero-bouquet-float,
+  .hero-petal,
+  .slide-copy-in {
+    animation: none !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 2px;
+}
