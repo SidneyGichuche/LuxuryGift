@@ -8,6 +8,7 @@ import {
   type RoomDecorSlide,
   type ThemeId,
 } from '../data/catalog';
+import { trackEvent } from '../lib/analytics';
 
 interface RoomDecorCarouselProps {
   themeId: ThemeId;
@@ -28,14 +29,71 @@ export function RoomDecorCarousel({
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const slide: RoomDecorSlide = ROOM_SLIDES[activeIndex];
+  const activeThemeObj = THEMES.find((t) => t.id === themeId) ?? THEMES[0];
+
+  const THEME_VISUALS: Record<ThemeId, { bg: string; edge: string; glow: string; accent: string }> = {
+    champagne_ivory: {
+      bg: '#312014',
+      edge: '#191009',
+      glow: 'rgba(232, 190, 128, 0.28)',
+      accent: '#F0D4A8',
+    },
+    black_pink: {
+      bg: '#2C1322',
+      edge: '#140910',
+      glow: 'rgba(235, 116, 176, 0.28)',
+      accent: '#F3B4D2',
+    },
+    crimson_noir: {
+      bg: '#281018',
+      edge: '#12060B',
+      glow: 'rgba(186, 42, 74, 0.30)',
+      accent: '#F2B8C2',
+    },
+    royal_navy: {
+      bg: '#14263C',
+      edge: '#0B1624',
+      glow: 'rgba(122, 167, 214, 0.28)',
+      accent: '#C6DDF5',
+    },
+  };
+
+  const visual = THEME_VISUALS[themeId];
 
   const selectSlide = useCallback(
     (idx: number) => {
       const normalized = (idx + ROOM_SLIDES.length) % ROOM_SLIDES.length;
+      const target = ROOM_SLIDES[normalized];
       setActiveIndex(normalized);
-      onSelectTheme(ROOM_SLIDES[normalized].themeId);
+      onSelectTheme(target.themeId);
+      void trackEvent({
+        eventType: 'room_view',
+        itemLabel: `${target.shortLabel} Room`,
+        itemCategory: 'room',
+        valueKes: target.price,
+        themeId: target.themeId,
+      });
     },
     [onSelectTheme],
+  );
+
+  const handlePaletteClick = useCallback(
+    (nextTheme: ThemeId) => {
+      onSelectTheme(nextTheme);
+      const matchingIdx = ROOM_SLIDES.findIndex((s) => s.themeId === nextTheme);
+      if (matchingIdx !== -1 && ROOM_SLIDES[activeIndex].themeId !== nextTheme) {
+        setActiveIndex(matchingIdx);
+        const target = ROOM_SLIDES[matchingIdx];
+        void trackEvent({
+          eventType: 'room_view',
+          itemLabel: `${target.shortLabel} Room`,
+          itemCategory: 'room',
+          valueKes: target.price,
+          themeId: nextTheme,
+        });
+      }
+    },
+    [activeIndex, onSelectTheme],
   );
 
   const goPrev = useCallback(() => selectSlide(activeIndex - 1), [activeIndex, selectSlide]);
@@ -76,8 +134,8 @@ export function RoomDecorCarousel({
       onTouchEnd={handleTouchEnd}
       className="relative flex min-h-[92svh] flex-col justify-between overflow-hidden px-5 py-20 text-[#FCF7F2] transition-colors duration-700 ease-out sm:px-8 sm:py-24 lg:px-12"
       style={{
-        backgroundColor: slide.bgHex,
-        backgroundImage: `radial-gradient(ellipse 68% 62% at 72% 48%, ${slide.glowRgba} 0%, rgba(0,0,0,0) 68%), radial-gradient(ellipse 90% 80% at 50% 50%, ${slide.bgHex} 0%, ${slide.bgEdgeHex} 100%)`,
+        backgroundColor: visual.bg,
+        backgroundImage: `radial-gradient(ellipse 68% 62% at 72% 48%, ${visual.glow} 0%, rgba(0,0,0,0) 68%), radial-gradient(ellipse 90% 80% at 50% 50%, ${visual.bg} 0%, ${visual.edge} 100%)`,
       }}
     >
       <div className="relative z-10 mx-auto w-full max-w-[1440px]">
@@ -86,7 +144,7 @@ export function RoomDecorCarousel({
           <div className="flex items-center gap-4">
             <span
               className="text-xs font-semibold tracking-[0.18em] uppercase"
-              style={{ color: slide.accentHex }}
+              style={{ color: visual.accent }}
             >
               Room Decor Lookbook
             </span>
@@ -165,11 +223,33 @@ export function RoomDecorCarousel({
               </a>
             </div>
 
-            {/* Live Balloon Palette Switcher (Synced to WebGL Descending Balloons!) */}
-            <div className="mt-7 pt-5 border-t border-[#FCF7F2]/12">
-              <p className="mb-2.5 text-[11px] font-semibold tracking-[0.14em] text-[#FCF7F2]/60 uppercase">
-                Swap balloon colours (live preview)
-              </p>
+            {/* Live Balloon Palette Switcher (Updates Room Mood, Glossy Orbs & WebGL Balloons!) */}
+            <div className="mt-7 border-t border-[#FCF7F2]/12 pt-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <p className="text-[11px] font-semibold tracking-[0.14em] text-[#FCF7F2]/70 uppercase">
+                  Swap balloon colours (live preview)
+                </p>
+                {/* Live glossy balloon swatch pair mirroring active palette */}
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span
+                    className="h-5 w-4 rounded-full transition-colors duration-500"
+                    style={{
+                      background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.6) 0%, ${activeThemeObj.primarySwatch} 45%, #000 100%)`,
+                      boxShadow: '0 4px 10px rgba(0,0,0,0.45)',
+                    }}
+                  />
+                  <span
+                    className="-ml-2 h-6 w-5 rounded-full transition-colors duration-500"
+                    style={{
+                      background: `radial-gradient(circle at 32% 28%, rgba(255,255,255,0.72) 0%, ${activeThemeObj.secondarySwatch} 50%, ${activeThemeObj.primarySwatch} 100%)`,
+                      boxShadow: '0 6px 14px rgba(0,0,0,0.5)',
+                    }}
+                  />
+                  <span className="ml-1 text-[11px] font-semibold text-[#FCF7F2]/85">
+                    {activeThemeObj.name}
+                  </span>
+                </div>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {THEMES.map((t) => {
                   const selected = t.id === themeId;
@@ -178,16 +258,16 @@ export function RoomDecorCarousel({
                       key={t.id}
                       type="button"
                       aria-pressed={selected}
-                      onClick={() => onSelectTheme(t.id)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                      onClick={() => handlePaletteClick(t.id)}
+                      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-semibold transition-all duration-200 ${
                         selected
-                          ? 'border-[#FCF7F2] bg-[#FCF7F2] text-[#1C1116]'
-                          : 'border-[#FCF7F2]/22 bg-transparent text-[#FCF7F2]/85 hover:border-[#FCF7F2]/50'
+                          ? 'scale-[1.03] border-[#FCF7F2] bg-[#FCF7F2] text-[#1C1116] shadow-lg'
+                          : 'border-[#FCF7F2]/24 bg-transparent text-[#FCF7F2]/88 hover:border-[#FCF7F2]/60'
                       }`}
                     >
                       <span
                         aria-hidden="true"
-                        className="h-3 w-3 rounded-full border border-black/15"
+                        className="h-3.5 w-3.5 rounded-full border border-black/20"
                         style={{
                           background: `linear-gradient(135deg, ${t.primarySwatch} 48%, ${t.secondarySwatch} 52%)`,
                         }}
@@ -210,6 +290,8 @@ export function RoomDecorCarousel({
                     key={s.id}
                     src={s.image}
                     alt={s.imageAlt}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-700 ease-out ${
                       isActive
@@ -289,6 +371,8 @@ export function RoomDecorCarousel({
                       <img
                         src={s.image}
                         alt={s.shortLabel}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="h-full w-full object-cover"
                       />

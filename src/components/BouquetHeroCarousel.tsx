@@ -5,6 +5,7 @@ import {
   formatKes,
   type BouquetSlide,
 } from '../data/catalog';
+import { trackEvent } from '../lib/analytics';
 
 interface BouquetHeroCarouselProps {
   onSlideChange: (slide: BouquetSlide) => void;
@@ -37,21 +38,42 @@ export function BouquetHeroCarousel({
     onSlideChange(slide);
   }, [slide, onSlideChange]);
 
-  const goPrev = useCallback(() => {
-    setActiveIndex((i) => (i - 1 + BOUQUET_SLIDES.length) % BOUQUET_SLIDES.length);
+  const trackSlide = useCallback((idx: number) => {
+    const target = BOUQUET_SLIDES[idx];
+    if (!target) return;
+    void trackEvent({
+      eventType: 'bouquet_view',
+      itemLabel: target.kicker,
+      itemCategory: 'bouquet',
+      valueKes: target.price,
+    });
   }, []);
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((i) => {
+      const next = (i - 1 + BOUQUET_SLIDES.length) % BOUQUET_SLIDES.length;
+      trackSlide(next);
+      return next;
+    });
+  }, [trackSlide]);
 
   const goNext = useCallback(() => {
-    setActiveIndex((i) => (i + 1) % BOUQUET_SLIDES.length);
-  }, []);
+    setActiveIndex((i) => {
+      const next = (i + 1) % BOUQUET_SLIDES.length;
+      trackSlide(next);
+      return next;
+    });
+  }, [trackSlide]);
 
-  // Gentle auto-advance, pauses on hover/focus/reduced motion
+  // Gentle auto-advance (never emits analytics writes), pauses on hover/focus/reduced motion
   useEffect(() => {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (paused || reduced) return;
-    const timer = window.setInterval(goNext, 6500);
+    const timer = window.setInterval(() => {
+      setActiveIndex((i) => (i + 1) % BOUQUET_SLIDES.length);
+    }, 6500);
     return () => window.clearInterval(timer);
-  }, [paused, goNext]);
+  }, [paused]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -108,7 +130,7 @@ export function BouquetHeroCarousel({
       onPointerLeave={handlePointerLeave}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden pt-20 pb-8 transition-colors duration-700 ease-out"
+      className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden pt-28 pb-8 transition-colors duration-700 ease-out sm:pt-24"
       style={{
         backgroundColor: slide.bgHex,
         backgroundImage: `radial-gradient(ellipse 68% 66% at 50% 48%, ${slide.bgHex} 0%, ${slide.bgEdgeHex} 100%)`,
@@ -221,6 +243,9 @@ export function BouquetHeroCarousel({
                     key={s.id}
                     src={s.image}
                     alt={s.imageAlt}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding={idx === 0 ? 'sync' : 'async'}
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
                     referrerPolicy="no-referrer"
                     className={`absolute inset-0 h-full w-full object-contain transition-all duration-700 ease-out ${
                       isActive
@@ -297,7 +322,10 @@ export function BouquetHeroCarousel({
                   role="tab"
                   aria-selected={active}
                   aria-label={`Show ${s.kicker}`}
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => {
+                    setActiveIndex(idx);
+                    trackSlide(idx);
+                  }}
                   className="h-1.5 rounded-full transition-all duration-300"
                   style={{
                     width: active ? '28px' : '8px',

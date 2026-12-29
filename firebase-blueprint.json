@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Anonymized storefront interaction event for Luxury Gifting and Deco analytics (no customer PII).",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "page_view",
+            "bouquet_view",
+            "room_view",
+            "add_to_box",
+            "remove_from_box",
+            "whatsapp_click",
+            "social_click",
+            "box_open",
+            "theme_change",
+            "lightbox_open"
+          ],
+          "description": "Normalized interaction type."
+        },
+        "itemLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Product, mood, palette, or contact channel label."
+        },
+        "itemCategory": {
+          "type": "string",
+          "enum": ["page", "package", "bouquet", "bundle", "room", "contact", "theme", "box", "gallery"],
+          "description": "High-level category for funnel aggregation."
+        },
+        "valueKes": {
+          "type": "number",
+          "description": "KES amount associated with the event (0 for non-price events, max 500000)."
+        },
+        "themeId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Active colour palette identifier."
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"],
+          "description": "Coarse viewport class."
+        },
+        "referrerSource": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Attribution source from UTM or document referrer."
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Random anonymous per-tab session token."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        }
+      },
+      "required": [
+        "eventType",
+        "itemLabel",
+        "itemCategory",
+        "valueKes",
+        "themeId",
+        "deviceType",
+        "referrerSource",
+        "sessionId",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin marker document granting read access to storefront analytics.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role indicator."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified admin email."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin marker was created."
+        }
+      },
+      "required": ["role", "email", "createdAt"]
+    },
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Email-keyed admin allowlist document allowing owners to invite teammates without looking up UIDs.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Lowercase Google account email granted admin access."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Assigned role."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified email of the admin who added this teammate."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        }
+      },
+      "required": ["email", "role", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Write-only anonymized visitor analytics events. Public visitors can create validated events; only verified admins can read, list, or delete them."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role allowlist documents. Readable only by the owner or an existing admin; writes are blocked from clients."
+    },
+    "/adminEmails/{emailDoc}": {
+      "schema": { "$ref": "#/entities/AdminEmail" },
+      "description": "Team admin email allowlist managed from the Admin Dashboard. Verified admins can add or remove teammate emails."
+    }
+  }
+}

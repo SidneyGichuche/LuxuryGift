@@ -95,8 +95,12 @@ function detectSoftwareGl(): boolean {
 export function BalloonFlightCanvas({ theme }: BalloonFlightCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const themeRef = useRef<ThemePalette>(theme);
+  const themeChangedAtRef = useRef<number>(0);
 
   useEffect(() => {
+    if (themeRef.current.id !== theme.id) {
+      themeChangedAtRef.current = performance.now();
+    }
     themeRef.current = theme;
   }, [theme]);
 
@@ -315,8 +319,8 @@ export function BalloonFlightCanvas({ theme }: BalloonFlightCanvasProps) {
     let smoothMouseY = 0;
 
     const updateScrollTarget = () => {
-      const maxScroll = Math.max(1, window.innerHeight * 1.9);
-      rawScrollProgress = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1.4);
+      const vh = Math.max(1, window.innerHeight);
+      rawScrollProgress = THREE.MathUtils.clamp(window.scrollY / (vh * 2.1), 0, 1.4);
     };
     const onPointerMove = (e: PointerEvent) => {
       targetMouseX = (e.clientX / window.innerWidth) * 2 - 1;
@@ -391,21 +395,28 @@ export function BalloonFlightCanvas({ theme }: BalloonFlightCanvasProps) {
       foilHeartMat.color.lerp(_targetFoil, cLerp);
       petalMat.color.lerp(_targetPetal, cLerp);
 
-      // Keep the bouquet carousel crystal-clear at top; smoothly glide balloons in during scroll to #setup, then fade before pricing cards
-      const fadeIn = THREE.MathUtils.smoothstep(smoothScroll, 0.14, 0.36);
-      const fadeOut = 1 - THREE.MathUtils.smoothstep(smoothScroll, 0.72, 1.05);
+      // Keep the hero carousel pure at top; reveal glossy 3D balloons framing #setup edges, then gently fade before #packages
+      const fadeIn = THREE.MathUtils.smoothstep(smoothScroll, 0.14, 0.34);
+      const fadeOut = 1 - THREE.MathUtils.smoothstep(smoothScroll, 0.78, 1.08);
       const alpha = fadeIn * fadeOut;
+
+      // Subtle tactile lift pulse whenever user clicks a colour palette swatch
+      const pulseElapsed = (now - themeChangedAtRef.current) / 1000;
+      const pulseBoost =
+        pulseElapsed >= 0 && pulseElapsed < 0.75
+          ? Math.sin((pulseElapsed / 0.75) * Math.PI) * 0.24
+          : 0;
 
       darkLatexMat.opacity = alpha * 0.96;
       accentLatexMat.opacity = alpha * 0.96;
       foilHeartMat.opacity = alpha * 0.98;
-      ribbonMat.opacity = alpha * 0.65;
+      ribbonMat.opacity = alpha * 0.62;
       petalMat.opacity = alpha * 0.85;
 
       const isNarrow = window.innerWidth < 768;
-      const xScale = isNarrow ? 0.54 : 1.0;
+      const xScale = isNarrow ? 0.68 : 1.12;
 
-      const t = THREE.MathUtils.clamp((smoothScroll - 0.08) / 0.95, 0, 1);
+      const t = THREE.MathUtils.clamp((smoothScroll - 0.08) / 0.92, 0, 1);
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
         let bx: number;
@@ -428,7 +439,7 @@ export function BalloonFlightCanvas({ theme }: BalloonFlightCanvasProps) {
 
         a.group.position.set(
           bx * xScale + swayX + smoothMouseX * (0.28 + i * 0.04),
-          by + swayY + smoothMouseY * 0.18,
+          by + swayY + pulseBoost + smoothMouseY * 0.18,
           bz,
         );
         a.group.rotation.y = a.rotY + Math.sin(elapsed * 0.45 + a.phase) * 0.24 + smoothMouseX * 0.22;
@@ -495,7 +506,7 @@ export function BalloonFlightCanvas({ theme }: BalloonFlightCanvasProps) {
     <div
       ref={mountRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     />
   );
 }

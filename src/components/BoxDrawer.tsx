@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Copy, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Check, Copy, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { WhatsAppIcon } from './SocialIcons';
 import {
   buildWhatsAppUrl,
   BUSINESS,
@@ -15,6 +16,7 @@ interface BoxDrawerProps {
   onClose: () => void;
   onUpdateQty: (id: string, delta: number) => void;
   onClear: () => void;
+  onWhatsAppClick?: (totalKes: number, summary: string) => void;
 }
 
 export function BoxDrawer({
@@ -24,6 +26,7 @@ export function BoxDrawer({
   onClose,
   onUpdateQty,
   onClear,
+  onWhatsAppClick,
 }: BoxDrawerProps) {
   const [eventDate, setEventDate] = useState('');
   const [note, setNote] = useState('');
@@ -191,9 +194,13 @@ export function BoxDrawer({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => {
+                const summary = items.map((i) => `${i.quantity}x ${i.title}`).join(', ');
+                onWhatsAppClick?.(subtotal, summary || 'Box Checkout');
+              }}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1C7448] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#155C39]"
             >
-              <MessageCircle className="h-4 w-4" />
+              <WhatsAppIcon className="h-4 w-4" />
               Book via WhatsApp ({BUSINESS.whatsappDisplay})
             </a>
 
